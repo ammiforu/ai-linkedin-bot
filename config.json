@@ -1,0 +1,10 @@
+{
+  "feeds": [
+    "https://hnrss.org/frontpage?q=AI",
+    "https://www.reddit.com/r/ArtificialInteligence/top/.rss?t=day",
+    "https://openai.com/news/rss.xml",
+    "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml"
+  ],
+  "newsletter_url": "https://ammis-ai-daily.loca.lt"
+}
