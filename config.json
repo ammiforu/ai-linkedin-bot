@@ -4,7 +4,22 @@
     "https://www.reddit.com/r/ArtificialInteligence/top/.rss?t=day",
     "https://openai.com/news/rss.xml",
     "https://techcrunch.com/category/artificial-intelligence/feed/",
-    "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml"
+    "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml",
+    "https://news.google.com/rss/search?q=artificial+intelligence&hl=en-US&gl=US&ceid=US:en",
+    "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
+    "https://venturebeat.com/category/ai/feed/",
+    "https://www.wired.com/category/artificial-intelligence/feed/",
+    "https://www.artificialintelligence-news.com/feed/",
+    "https://www.marktechpost.com/feed/",
+    "https://www.unite.ai/feed/",
+    "https://www.infoq.com/ai/rss/",
+    "https://www.zdnet.com/topic/artificial-intelligence/rss.xml",
+    "https://decrypt.co/news/technology/ai/rss",
+    "https://arstechnica.com/tag/ai/feed/",
+    "https://thenextweb.com/neural/feed",
+    "https://machinelearningmastery.com/feed/",
+    "https://towardsdatascience.com/feed",
+    "https://www.kdnuggets.com/feed"
   ],
   "newsletter_url": "https://ammis-ai-daily.loca.lt"
 }
