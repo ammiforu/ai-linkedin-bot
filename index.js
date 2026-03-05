@@ -8,6 +8,52 @@ const configPath = path.join(__dirname, "config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 
 /**
+ * Register and upload an image to LinkedIn.
+ * Returns the image URN.
+ */
+async function uploadImageToLinkedIn(imageUrl, token, personUrn) {
+  try {
+    console.log(`📸 Downloading image: ${imageUrl}`);
+    const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+    const imageBuffer = Buffer.from(imageResponse.data, 'binary');
+
+    // 1. Register Upload
+    const registerUrl = "https://api.linkedin.com/v2/assets?action=registerUpload";
+    const registerBody = {
+      registerUploadRequest: {
+        recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
+        owner: personUrn,
+        serviceRelationships: [{
+          relationshipType: "OWNER",
+          identifier: "urn:li:userGeneratedContent"
+        }]
+      }
+    };
+
+    const registerRes = await axios.post(registerUrl, registerBody, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+
+    const uploadUrl = registerRes.data.value.uploadMechanism["com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"].uploadUrl;
+    const assetUrn = registerRes.data.value.asset;
+
+    // 2. Upload Binary
+    console.log("⬆️ Uploading image to LinkedIn...");
+    await axios.put(uploadUrl, imageBuffer, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "image/jpeg" // Adjust based on actual type if needed
+      }
+    });
+
+    return assetUrn;
+  } catch (error) {
+    console.error("⚠️ Image Upload failed:", error.message);
+    return null;
+  }
+}
+
+/**
  * Publishes the generated post to LinkedIn.
  */
 async function postToLinkedIn(text, article) {
@@ -19,8 +65,32 @@ async function postToLinkedIn(text, article) {
   }
 
   const url = "https://api.linkedin.com/v2/ugcPosts";
-  
   const finalPostText = `${text}\n\n👇 Want more AI insights like this?\nSubscribe to my free daily newsletter: ${config.newsletter_url}`;
+
+  let media = [];
+  
+  // Try to upload image if available
+  if (article.imageUrl) {
+    const imageUrn = await uploadImageToLinkedIn(article.imageUrl, token, personUrn);
+    if (imageUrn) {
+      media.push({
+        status: "READY",
+        description: { text: article.title },
+        media: imageUrn,
+        title: { text: "Trending AI Insights" }
+      });
+    }
+  }
+
+  // Fallback to article link if no image was successfully uploaded
+  if (media.length === 0) {
+    media.push({
+      status: "READY",
+      description: { text: article.title },
+      originalUrl: article.link,
+      title: { text: "Trending AI Insights" }
+    });
+  }
 
   const body = {
     author: personUrn,
@@ -28,13 +98,8 @@ async function postToLinkedIn(text, article) {
     specificContent: {
       "com.linkedin.ugc.ShareContent": {
         shareCommentary: { text: finalPostText },
-        shareMediaCategory: "ARTICLE",
-        media: [{
-          status: "READY",
-          description: { text: article.title },
-          originalUrl: article.link,
-          title: { text: "Trending AI Insights" }
-        }]
+        shareMediaCategory: article.imageUrl ? "IMAGE" : "ARTICLE",
+        media: media
       }
     },
     visibility: { "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC" }
@@ -58,33 +123,34 @@ async function postToLinkedIn(text, article) {
 }
 
 async function main() {
-  console.log("🚀 Starting AI LinkedIn Bot...");
+  const logStream = fs.createWriteStream(path.join(__dirname, "bot.log"), { flags: 'a' });
+  const log = (msg) => {
+    const entry = `[${new Date().toISOString()}] ${msg}`;
+    console.log(msg);
+    logStream.write(entry + "\n");
+  };
+
+  log("🚀 Starting AI LinkedIn Bot...");
   
   try {
-    // 1. Scout and Pick the best news
     const article = await getTrendingAINews();
+    log(`✍️ Generating viral post content for: ${article.title}`);
     
-    // 2. Generate summary with Viral Hook
-    console.log("✍️ Generating viral post content...");
     const summary = await generateViralPost(article);
+    log("\n--- VIRAL POST PREVIEW ---\n" + summary + "\n--------------------------\n");
 
-    console.log("\n--- VIRAL POST PREVIEW ---");
-    console.log(summary);
-    console.log("--------------------------\n");
-
-    // 3. Publish to LinkedIn
     await postToLinkedIn(summary, article);
-
-    // 4. Record successful post to history
     saveToHistory(article.link);
-    console.log("💾 Post recorded in history.");
+    log("💾 Post recorded in history.");
 
   } catch (error) {
     if (error.message === "No new articles found since last run.") {
-      console.log("😴 No new news to share right now. Checking again later.");
+      log("😴 No new news to share right now.");
     } else {
-      console.error("💥 Fatal Error:", error.message);
+      log(`💥 Fatal Error: ${error.message}`);
     }
+  } finally {
+    logStream.end();
   }
 }
 

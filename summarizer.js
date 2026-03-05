@@ -56,10 +56,19 @@ async function scrapeFullContent(url) {
     const content = $("article, .article-content, .post-content, main").text().trim() 
                   || $("body").text().trim();
     
-    return content.slice(0, 10000); // Limit to 10k chars for Gemini
+    // Extract main image (OpenGraph image or first large image)
+    const imageUrl = $('meta[property="og:image"]').attr('content') 
+                  || $('meta[name="twitter:image"]').attr('content')
+                  || $("article img").first().attr("src")
+                  || $("img").first().attr("src");
+
+    return { 
+      content: content.slice(0, 10000), 
+      imageUrl: imageUrl && imageUrl.startsWith('http') ? imageUrl : null 
+    };
   } catch (error) {
     console.log(`⚠️ Scraping failed for ${url}: ${error.message}`);
-    return null;
+    return { content: null, imageUrl: null };
   }
 }
 
@@ -108,10 +117,11 @@ async function getTrendingAINews() {
     const winner = allArticles[bestIndex];
     console.log(`🏆 Winner: ${winner.title}`);
 
-    // Enhance winner with full content
-    console.log(`📄 Extracting full content from ${winner.link}...`);
-    const fullContent = await scrapeFullContent(winner.link);
-    winner.content = fullContent || winner.snippet;
+    // Enhance winner with full content and image
+    console.log(`📄 Extracting full content and image from ${winner.link}...`);
+    const scraped = await scrapeFullContent(winner.link);
+    winner.content = scraped.content || winner.snippet;
+    winner.imageUrl = scraped.imageUrl;
 
     return winner;
   } catch (e) {
