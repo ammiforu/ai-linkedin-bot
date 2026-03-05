@@ -96,7 +96,7 @@ async function getTrendingAINews() {
     throw new Error("No new articles found since last run.");
   }
 
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
   const newsList = allArticles.map((a, i) => `[${i}] ${a.title}`).join("\n");
 
   const rankPrompt = `
@@ -120,22 +120,28 @@ async function getTrendingAINews() {
     // Enhance winner with full content and image
     console.log(`📄 Extracting full content and image from ${winner.link}...`);
     const scraped = await scrapeFullContent(winner.link);
-    winner.content = scraped.content || winner.snippet;
+    winner.content = scraped.content || winner.snippet || "";
     winner.imageUrl = scraped.imageUrl;
+
+    console.log("⏳ Waiting 30s to respect Gemini Free Tier rate limits...");
+    await new Promise(resolve => setTimeout(resolve, 30000));
 
     return winner;
   } catch (e) {
-    console.log("⚠️ Ranking failed, picking latest news.");
+    console.log(`⚠️ Ranking failed: ${e.message}`);
+    if (e.response) console.log(JSON.stringify(e.response, null, 2));
+    console.log("Picking latest news instead.");
     return allArticles[0];
   }
 }
 
 async function generateViralPost(article) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
+    const articleContent = (article.content || article.snippet || "").slice(0, 4000);
     const prompt = `
       Write a high-engagement LinkedIn post about this AI news: "${article.title}"
-      Full Article Content: "${article.content.slice(0, 4000)}"
+      Full Article Content: "${articleContent}"
 
       STORYTELLING STRATEGY:
       1. Line 1: A powerful "hook" (e.g., "The way we work just changed forever." or "Is this the end of [X]?").
@@ -152,8 +158,11 @@ async function generateViralPost(article) {
     const result = await model.generateContent(prompt);
     return result.response.text().trim();
   } catch (error) {
-    console.log("⚠️ Gemini Post Generation failed, using simplified format.");
-    return `🚨 AI News: ${article.title}\n\n${article.snippet}\n\n#AI #TechNews`;
+    console.log(`⚠️ Gemini Post Generation failed: ${error.message}`);
+    const fallbackSnippet = (article.snippet || article.title || "").length > 2000 
+      ? (article.snippet || article.title).slice(0, 2000) + "..." 
+      : (article.snippet || article.title);
+    return `🚨 AI News: ${article.title}\n\n${fallbackSnippet}\n\n#AI #TechNews`;
   }
 }
 

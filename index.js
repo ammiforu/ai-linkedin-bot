@@ -56,7 +56,7 @@ async function uploadImageToLinkedIn(imageUrl, token, personUrn) {
 /**
  * Publishes the generated post to LinkedIn.
  */
-async function postToLinkedIn(text, article) {
+async function postToLinkedIn(text, article, log) {
   const token = process.env.LINKEDIN_ACCESS_TOKEN;
   const personUrn = process.env.LINKEDIN_PERSON_ID;
 
@@ -65,7 +65,13 @@ async function postToLinkedIn(text, article) {
   }
 
   const url = "https://api.linkedin.com/v2/ugcPosts";
-  const finalPostText = `${text}\n\n👇 Want more AI insights like this?\nSubscribe to my free daily newsletter: ${config.newsletter_url}`;
+  let finalPostText = `${text}\n\n👇 Want more AI insights like this?\nSubscribe to my free daily newsletter: ${config.newsletter_url}`;
+
+  // Truncate if it exceeds LinkedIn's 3000 character limit
+  if (finalPostText.length > 2990) {
+    log(`⚠️ Post too long (${finalPostText.length} chars). Truncating...`);
+    finalPostText = finalPostText.slice(0, 2980) + "... (truncated)";
+  }
 
   let media = [];
   
@@ -113,11 +119,11 @@ async function postToLinkedIn(text, article) {
         "X-Restli-Protocol-Version": "2.0.0"
       }
     });
-    console.log("✅ Successfully posted to LinkedIn!");
+    log("✅ Successfully posted to LinkedIn!");
     return response.data.id;
   } catch (error) {
     const errorDetails = error.response ? error.response.data : error.message;
-    console.error("❌ LinkedIn API Error:", JSON.stringify(errorDetails, null, 2));
+    log(`❌ LinkedIn API Error: ${JSON.stringify(errorDetails, null, 2)}`);
     throw new Error("Failed to post to LinkedIn");
   }
 }
@@ -139,7 +145,7 @@ async function main() {
     const summary = await generateViralPost(article);
     log("\n--- VIRAL POST PREVIEW ---\n" + summary + "\n--------------------------\n");
 
-    await postToLinkedIn(summary, article);
+    await postToLinkedIn(summary, article, log);
     saveToHistory(article.link);
     log("💾 Post recorded in history.");
 
