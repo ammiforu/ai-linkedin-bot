@@ -1,0 +1,50 @@
+[
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=VMj-3S1tku0",
+        "title":  "Neural Networks: The Essentials (Micrograd)",
+        "description":  "Building a small-scale autograd engine and neural network from scratch in Python.",
+        "day":  1
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=PaCmpygFfXo",
+        "title":  "The Speller: Introduction to Bigram Language Models",
+        "description":  "Building a character-level language model from scratch.",
+        "day":  2
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=TCH_1BHY58k",
+        "title":  "Makemore: Multi-Layer Perceptrons",
+        "description":  "Improving the bigram model with MLPs and the Bengio et al. 2003 architecture.",
+        "day":  3
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=P6sfmUTpUmc",
+        "title":  "Makemore: Batch Normalization",
+        "description":  "Deep dive into activations, gradients, and why batch normalization is critical.",
+        "day":  4
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+        "title":  "Makemore: Building a ResNet-like Architecture",
+        "description":  "Refactoring code into modular pieces similar to PyTorch and adding skip connections.",
+        "day":  5
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=t3YJ5hKiMQ0",
+        "title":  "Makemore: WaveNet",
+        "description":  "Hierarchical structure and efficiency improvements based on the WaveNet paper.",
+        "day":  6
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+        "title":  "Let\u0027s Build GPT: From Scratch, in Code",
+        "description":  "The ultimate guide to building a Transformer model (GPT-2 style) from zero.",
+        "day":  7
+    },
+    {
+        "videoUrl":  "https://www.youtube.com/watch?v=zduSFxRajkE",
+        "title":  "LLM Tokenization: The Hidden complexity",
+        "description":  "Deep dive into Byte Pair Encoding (BPE) and why it\u0027s the foundation of modern LLMs.",
+        "day":  8
+    }
+]

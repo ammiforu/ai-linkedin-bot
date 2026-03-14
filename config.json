@@ -1,15 +1,18 @@
 {
-  "feeds": [
-    "https://hnrss.org/frontpage?q=AI",
-    "https://openai.com/news/rss.xml",
-    "https://techcrunch.com/category/artificial-intelligence/feed/",
-    "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml",
-    "https://news.google.com/rss/search?q=artificial+intelligence&hl=en-US&gl=US&ceid=US:en",
-    "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
-    "https://venturebeat.com/category/ai/feed/",
-    "https://www.wired.com/category/artificial-intelligence/feed/",
-    "https://www.artificialintelligence-news.com/feed/",
-    "https://www.marktechpost.com/feed/"
-  ],
-  "newsletter_url": "https://ammis-ai-daily.loca.lt"
+    "feeds":  [
+                  "https://hnrss.org/frontpage?q=AI",
+                  "https://openai.com/news/rss.xml",
+                  "https://techcrunch.com/category/artificial-intelligence/feed/",
+                  "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml",
+                  "https://news.google.com/rss/search?q=artificial+intelligence\u0026hl=en-US\u0026gl=US\u0026ceid=US:en",
+                  "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
+                  "https://venturebeat.com/category/ai/feed/",
+                  "https://www.wired.com/category/artificial-intelligence/feed/",
+                  "https://www.artificialintelligence-news.com/feed/",
+                  "https://www.marktechpost.com/feed/",
+                  "https://www.youtube.com/feeds/videos.xml?channel_id=UC67gw5p12RUMC5J36JbtHww",
+                  "https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw",
+                  "https://www.youtube.com/feeds/videos.xml?channel_id=UC5826eXat_oH5W_eKuef4Vw"
+              ],
+    "newsletter_url":  "https://ammis-ai-daily.loca.lt"
 }

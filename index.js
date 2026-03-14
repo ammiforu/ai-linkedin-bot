@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { getTrendingAINews, generateViralPost, saveToHistory } = require("./summarizer");
+const { getNextLesson, generateViralPost, updateState } = require("./summarizer");
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
@@ -8,47 +8,40 @@ const configPath = path.join(__dirname, "config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 
 /**
- * Register and upload an image to LinkedIn.
- * Returns the image URN.
+ * Downloads a YouTube thumbnail and uploads it to LinkedIn.
  */
-async function uploadImageToLinkedIn(imageUrl, token, personUrn) {
+async function uploadThumbnail(videoUrl, token, personUrn, log) {
   try {
-    console.log(`📸 Downloading image: ${imageUrl}`);
-    const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-    const imageBuffer = Buffer.from(imageResponse.data, 'binary');
+    const videoIdMatch = videoUrl.match(/(?:v=|\/)([a-zA-Z0-9_-]{11})/);
+    if (!videoIdMatch) return null;
+    const videoId = videoIdMatch[1];
+    const thumbUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
 
-    // 1. Register Upload
-    const registerUrl = "https://api.linkedin.com/v2/assets?action=registerUpload";
-    const registerBody = {
-      registerUploadRequest: {
-        recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
-        owner: personUrn,
-        serviceRelationships: [{
-          relationshipType: "OWNER",
-          identifier: "urn:li:userGeneratedContent"
-        }]
-      }
+    log(`📸 Downloading thumbnail: ${thumbUrl}`);
+    const thumbResponse = await axios.get(thumbUrl, { responseType: "arraybuffer" });
+    
+    // 1. Initialize Upload
+    const initUrl = "https://api.linkedin.com/rest/images?action=initializeUpload";
+    const initBody = { initializeUploadRequest: { owner: personUrn } };
+    const initHeaders = {
+      "Authorization": `Bearer ${token}`,
+      "LinkedIn-Version": "202512",
+      "X-Restli-Protocol-Version": "2.0.0"
     };
-
-    const registerRes = await axios.post(registerUrl, registerBody, {
-      headers: { "Authorization": `Bearer ${token}` }
-    });
-
-    const uploadUrl = registerRes.data.value.uploadMechanism["com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"].uploadUrl;
-    const assetUrn = registerRes.data.value.asset;
+    
+    const initResponse = await axios.post(initUrl, initBody, { headers: initHeaders, timeout: 30000 });
+    const { uploadUrl, image } = initResponse.data.value;
 
     // 2. Upload Binary
-    console.log("⬆️ Uploading image to LinkedIn...");
-    await axios.put(uploadUrl, imageBuffer, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "image/jpeg" // Adjust based on actual type if needed
-      }
+    log(`⬆️ Uploading thumbnail to LinkedIn...`);
+    await axios.put(uploadUrl, thumbResponse.data, {
+      headers: { "Content-Type": "image/jpeg" },
+      timeout: 30000
     });
 
-    return assetUrn;
+    return image;
   } catch (error) {
-    console.error("⚠️ Image Upload failed:", error.message);
+    log(`⚠️ Thumbnail upload failed: ${error.message}. Falling back to standard link.`);
     return null;
   }
 }
@@ -56,7 +49,7 @@ async function uploadImageToLinkedIn(imageUrl, token, personUrn) {
 /**
  * Publishes the generated post to LinkedIn.
  */
-async function postToLinkedIn(text, article, log) {
+async function postToLinkedIn(text, lesson, log) {
   const token = process.env.LINKEDIN_ACCESS_TOKEN;
   const personUrn = process.env.LINKEDIN_PERSON_ID;
 
@@ -64,38 +57,14 @@ async function postToLinkedIn(text, article, log) {
     throw new Error("Missing LinkedIn credentials in .env");
   }
 
-  const url = "https://api.linkedin.com/v2/ugcPosts";
-  let finalPostText = `${text}\n\n👇 Want more AI insights like this?\nSubscribe to my free daily newsletter: ${config.newsletter_url}`;
+  const imageUrn = await uploadThumbnail(lesson.videoUrl, token, personUrn, log);
 
-  // Truncate if it exceeds LinkedIn's 3000 character limit
+  const url = "https://api.linkedin.com/v2/ugcPosts";
+  let finalPostText = `${text}\n\n👉 Follow my "AI from Scratch" daily training series here:\n${config.newsletter_url}`;
+
   if (finalPostText.length > 2990) {
     log(`⚠️ Post too long (${finalPostText.length} chars). Truncating...`);
     finalPostText = finalPostText.slice(0, 2980) + "... (truncated)";
-  }
-
-  let media = [];
-  
-  // Try to upload image if available
-  if (article.imageUrl) {
-    const imageUrn = await uploadImageToLinkedIn(article.imageUrl, token, personUrn);
-    if (imageUrn) {
-      media.push({
-        status: "READY",
-        description: { text: article.title },
-        media: imageUrn,
-        title: { text: "Trending AI Insights" }
-      });
-    }
-  }
-
-  // Fallback to article link if no image was successfully uploaded
-  if (media.length === 0) {
-    media.push({
-      status: "READY",
-      description: { text: article.title },
-      originalUrl: article.link,
-      title: { text: "Trending AI Insights" }
-    });
   }
 
   const body = {
@@ -104,8 +73,17 @@ async function postToLinkedIn(text, article, log) {
     specificContent: {
       "com.linkedin.ugc.ShareContent": {
         shareCommentary: { text: finalPostText },
-        shareMediaCategory: article.imageUrl ? "IMAGE" : "ARTICLE",
-        media: media
+        shareMediaCategory: imageUrn ? "IMAGE" : "ARTICLE",
+        media: [
+          {
+            status: "READY",
+            description: { text: lesson.description },
+            ...(imageUrn 
+              ? { media: imageUrn, title: { text: `Day ${lesson.day}: ${lesson.title}` } }
+              : { originalUrl: lesson.videoUrl, title: { text: `Day ${lesson.day}: ${lesson.title}` } }
+            )
+          }
+        ]
       }
     },
     visibility: { "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC" }
@@ -116,8 +94,10 @@ async function postToLinkedIn(text, article, log) {
       headers: {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json",
-        "X-Restli-Protocol-Version": "2.0.0"
-      }
+        "X-Restli-Protocol-Version": "2.0.0",
+        "LinkedIn-Version": "202512"
+      },
+      timeout: 30000
     });
     log("✅ Successfully posted to LinkedIn!");
     return response.data.id;
@@ -136,25 +116,21 @@ async function main() {
     logStream.write(entry + "\n");
   };
 
-  log("🚀 Starting AI LinkedIn Bot...");
-  
-  try {
-    const article = await getTrendingAINews();
-    log(`✍️ Generating viral post content for: ${article.title}`);
-    
-    const summary = await generateViralPost(article);
-    log("\n--- VIRAL POST PREVIEW ---\n" + summary + "\n--------------------------\n");
+  log("🚀 Starting AI Training LinkedIn Bot...");
 
-    await postToLinkedIn(summary, article, log);
-    saveToHistory(article.link);
-    log("💾 Post recorded in history.");
+  try {
+    const lesson = await getNextLesson();
+    log(`🔍 Preparing Day ${lesson.day}: ${lesson.title}`);
+
+    const postContent = await generateViralPost(lesson);
+    log("\n--- TRAINING POST PREVIEW ---\n" + postContent + "\n--------------------------\n");
+
+    await postToLinkedIn(postContent, lesson, log);
+    updateState();
+    log(`? State updated to Day ${lesson.day + 1}.`);
 
   } catch (error) {
-    if (error.message === "No new articles found since last run.") {
-      log("😴 No new news to share right now.");
-    } else {
-      log(`💥 Fatal Error: ${error.message}`);
-    }
+    log(`🚨 Fatal Error: ${error.message}`);
   } finally {
     logStream.end();
   }

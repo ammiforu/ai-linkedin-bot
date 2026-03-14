@@ -1,10 +1,19 @@
 # schedule_bot.ps1 - Automated AI LinkedIn Bot Execution
-$botDir = "C:\Users\ammif\ai-linkedin-bot"
-$nodePath = "node" # Assuming node is in your PATH
+$botDir = $PSScriptRoot
+if (-not $botDir) { $botDir = "D:\ai-linkedin-bot" }
+
+$nodePath = "C:\Program Files\nodejs\node.exe"
+
+# Log start time
+$timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+Add-Content -Path "$botDir\scheduler_history.log" -Value "Bot started at $timestamp"
 
 # Run the bot
 Set-Location $botDir
-& $nodePath index.js >> "$botDir\scheduler_output.log" 2>&1
-
-# Log execution time
-Add-Content -Path "$botDir\scheduler_history.log" -Value "Bot executed at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+try {
+    & $nodePath index.js >> "$botDir\scheduler_output.log" 2>&1
+    $exitCode = $LASTEXITCODE
+    Add-Content -Path "$botDir\scheduler_history.log" -Value "Bot finished with exit code $exitCode at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+} catch {
+    Add-Content -Path "$botDir\scheduler_history.log" -Value "CRITICAL ERROR: $($_.Exception.Message) at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+}
