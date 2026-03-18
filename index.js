@@ -126,12 +126,16 @@ async function main() {
     log("\n--- TRAINING POST PREVIEW ---\n" + postContent + "\n--------------------------\n");
 
     await postToLinkedIn(postContent, lesson, log);
-    updateState();
-    log(`? State updated to Day ${lesson.day + 1}.`);
+    updateState(lesson);
+    log(`✅ State updated to Day ${lesson.day + 1}.`);
 
   } catch (error) {
     log(`🚨 Fatal Error: ${error.message}`);
+    process.exitCode = 1;
   } finally {
+    logStream.on('finish', () => {
+      process.exit();
+    });
     logStream.end();
   }
 }
